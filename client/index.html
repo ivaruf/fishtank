@@ -51,6 +51,17 @@
     <script src="js/touch-guard.js" defer></script>
   </head>
   <body>
+    <!-- The opening sting: a school of fish across the water, the title
+         rising out of the deep and settling into its place on the menu. A
+         curtain over the page, never a gate in front of it, and skipped by
+         any tap or key; see the file. ASYNC AND FIRST IN THE BODY, not
+         deferred in the head: a deferred script waits for the whole document
+         to parse, and parsing stops at the Babylon tag at the bottom until
+         megabytes have arrived - so a deferred sting would start only once
+         the wait it exists to cover was over. Here it runs as soon as it is
+         fetched, with <body> already there to hang the canvas on, and still
+         before any of the game's own key listeners exist. -->
+    <script src="js/intro.js" async></script>
     <div id="crash" hidden></div>
     <script>
       // A tablet has no console. A script error that lands mid-startup leaves

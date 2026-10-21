@@ -53,6 +53,9 @@ const SHELL = [
   "js/quality.js",
   "js/screen.js",
   "js/touch-guard.js",
+  // The opening sting. Not needed to play, but it is the first thing on
+  // screen, and a cold offline start should open the same way.
+  "js/intro.js",
   "../shared/config.js",
   "../shared/movement.js",
   "../shared/world.js",
