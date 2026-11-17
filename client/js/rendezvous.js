@@ -40,6 +40,13 @@ const brokerId = (code) => `fishtank-v1-${code}`;
 // main.js renders and re-renders; the English message is for the console.
 export const fail = (english, key, ...args) =>
   Object.assign(new Error(english), { i18n: [key, ...args] });
+// A peer that never got going still holds a socket to the broker and a
+// heartbeat - one more for every mistyped code. Let go of it, then pass the
+// failure on.
+const dropping = (peer) => (error) => {
+  peer.destroy();
+  throw error;
+};
 
 let loading = null;
 function loadBroker() {
@@ -157,7 +164,7 @@ export async function hostRendezvous(code, onPeer) {
         () => reject(fail("Matchmaking timed out.", "net.timeout")),
         20000,
       );
-    });
+    }).catch(dropping(peer));
     peer.on("connection", (connection) =>
       connection.on("open", () =>
         onPeer(connection.peer, wrapConnection(connection)),
@@ -256,7 +263,7 @@ export async function joinRendezvous(code) {
       () => reject(fail("Matchmaking timed out.", "net.timeout")),
       20000,
     );
-  });
+  }).catch(dropping(peer));
   const connection = peer.connect(brokerId(code), { reliable: true });
   await new Promise((resolve, reject) => {
     connection.on("open", resolve);
@@ -279,7 +286,7 @@ export async function joinRendezvous(code) {
       () => reject(fail("The tank did not answer.", "net.noAnswer")),
       20000,
     );
-  });
+  }).catch(dropping(peer));
   return {
     mode: "broker",
     channel: wrapConnection(connection),

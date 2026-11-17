@@ -117,7 +117,11 @@ export function createAudio({ base = "assets/audio/" } = {}) {
         if (context.state === "suspended") context.resume();
         return;
       }
-      context = new (window.AudioContext || window.webkitAudioContext)();
+      try {
+        context = new (window.AudioContext || window.webkitAudioContext)();
+      } catch {
+        return; /* No audio here, or refused: the game plays in silence. */
+      }
       master = context.createGain();
       master.gain.value = muted ? 0 : 1;
       master.connect(context.destination);

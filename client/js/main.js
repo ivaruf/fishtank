@@ -733,6 +733,19 @@ document.addEventListener("pointerlockchange", () => {
     openGameMenu();
   wasPointerLocked = locked;
 });
+// The host's world runs in a worker precisely so a hidden tab cannot stop it,
+// which means a solo round carries on while its player is in another app and
+// they come back eaten, or to the results. Alone, open the menu, which is a
+// pause. With company it is not, and a menu waiting over a live round would
+// only cost them a tap before they can steer again.
+document.addEventListener("visibilitychange", () => {
+  if (
+    document.hidden &&
+    state?.phase === "playing" &&
+    state.players.length === 1
+  )
+    openGameMenu();
+});
 document.querySelector(".brand").addEventListener("click", (event) => {
   if (myId) {
     event.preventDefault();
@@ -754,6 +767,7 @@ function leave(message = null) {
   myId = null;
   state = null;
   joining = false;
+  attempt++;
   deathCam = null;
   clearFish();
   stopSignalling();
@@ -934,6 +948,10 @@ $("join").onclick = () => {
 // hosts the simulation and the others connect straight to them, which is what
 // lets a static site run multiplayer at all - and what let the server go.
 let signalling = null;
+// Bumped by every way back (leave, the join panel's Back), so a host or join
+// still in flight can tell when it answers that nobody is waiting for it any
+// more, and let go instead of taking over whatever the player did since.
+let attempt = 0;
 // The code this device is hosting under, if it is hosting: the lobby and the
 // HUD both show it, because a host who cannot find their own code again has
 // nothing to invite anyone with.
@@ -949,6 +967,11 @@ async function keepAwake() {
     /* Denied or unsupported: the lobby still warns if the code drops. */
   }
 }
+// The browser lets go of the lock whenever the page is hidden and never takes
+// it back by itself, so a host returning to the tab has to ask again.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && invite && signalling) keepAwake();
+});
 function stopSignalling() {
   try {
     signalling?.close();
@@ -994,10 +1017,14 @@ $("dive").onclick = async () => {
     ...handlers(() => host, "peer"),
   });
   network = host;
+  const mine = attempt;
   try {
-    signalling = await hostRendezvous(code, (id, channel) =>
+    const opened = await hostRendezvous(code, (id, channel) =>
       host.accept(id, channel),
     );
+    // Backed out while the code was being claimed: give it straight back.
+    if (mine !== attempt) return opened.close();
+    signalling = opened;
     invite = {
       code,
       mode: signalling.mode,
@@ -1014,6 +1041,7 @@ $("dive").onclick = async () => {
     keepAwake();
     if (state) updateUI();
   } catch (error) {
+    if (mine !== attempt) return;
     // The lobby's own reach line says this, and says it where the code is.
     invite = { code, mode: "failed", detail: failure(error), note: null };
     if (state) updateUI();
@@ -1022,9 +1050,15 @@ $("dive").onclick = async () => {
 async function joinPeer(code) {
   if (network || joining) return;
   joining = true;
+  const mine = attempt;
   peerNote("peer.looking", spellCode(code));
   try {
     const found = await joinRendezvous(code);
+    // Backed out while it was looking: hang up rather than pull them in.
+    if (mine !== attempt) {
+      found.channel.close();
+      return found.close();
+    }
     signalling = found;
     joining = false;
     peerNote("peer.joined", spellCode(code));
@@ -1039,6 +1073,8 @@ async function joinPeer(code) {
     });
     network = guest;
   } catch (error) {
+    // Stale, the signalling and the pad may be somebody else's by now.
+    if (mine !== attempt) return;
     joining = false;
     stopSignalling();
     peerNote(...failure(error));
@@ -1119,6 +1155,10 @@ $("copy-code").onclick = async () => {
 };
 $("games-back").onclick = () => {
   audio.play("click");
+  // Abandons a join still looking, and frees Dive rather than leave it dead
+  // until that join times out.
+  attempt++;
+  joining = false;
   closePanel();
 };
 $("game-menu").onclick = openGameMenu;
@@ -1183,7 +1223,8 @@ $("lobby-leave").onclick = () => {
   leave();
 };
 $("lobby-slider").addEventListener("pointerdown", () => (dragging = true));
-$("lobby-slider").addEventListener("pointerup", () => (dragging = false));
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  $("lobby-slider").addEventListener(type, () => (dragging = false));
 $("lobby-slider").addEventListener("input", () => {
   say("lobby-minutes", "lobby.minutes", $("lobby-slider").value);
   network?.request("SETTINGS", {
@@ -1196,7 +1237,8 @@ $("lobby-slider").addEventListener("input", () => {
 $("lobby-difficulty").max = String(DIFFICULTY.length);
 $("lobby-difficulty").value = String(C.difficulty);
 $("lobby-difficulty").addEventListener("pointerdown", () => (dragging = true));
-$("lobby-difficulty").addEventListener("pointerup", () => (dragging = false));
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  $("lobby-difficulty").addEventListener(type, () => (dragging = false));
 $("lobby-difficulty").addEventListener("input", () => {
   showDifficulty(Number($("lobby-difficulty").value));
   network?.request("SETTINGS", {

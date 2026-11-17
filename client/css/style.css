@@ -1154,6 +1154,14 @@ header {
     opacity: 1;
   }
 }
+/* Asked for less motion: the phone stays still and the arrow stays drawn,
+   which still says "turn it" without looping forever. */
+@media (prefers-reduced-motion: reduce) {
+  .rotate-phone,
+  .rotate-arrow {
+    animation: none;
+  }
+}
 .header-tools {
   display: flex;
   flex-direction: column;
@@ -1867,6 +1875,7 @@ a:focus-visible {
 }
 .sound-setting output {
   color: #d1ed9e;
+  font-weight: 700;
 }
 /* Track and thumb drawn in the panel's own water and lime rather than an OS
    slider recoloured, which belongs to no game. */

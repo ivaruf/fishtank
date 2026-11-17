@@ -152,7 +152,7 @@ const STRINGS = {
     "lobby.reachTabs": (detail) =>
       `⚠ Denne koden når bare andre faner i denne nettleseren – ${detail}`,
     "lobby.reachFailed": (detail) =>
-      `⚠ ${detail} Ingen kan bli med ved hjelp av denne koden.`,
+      `⚠ ${detail} Ingen kan bruke denne koden til å bli med.`,
     "lobby.opening": "Åpner akvariet …",
     "lobby.howTo": "De trykker inn disse tre under «Bli med».",
     "lobby.length": "SPILLETID",
@@ -207,7 +207,7 @@ const STRINGS = {
     "toast.meal": (species) => `en ${species}`,
     "toast.snack": "noe snacks",
     "toast.biggest":
-      "Største fisken i akvariet – nå må du holde på det til tiden er ute.",
+      "Du er den største fisken i akvariet – hold deg størst til tiden er ute.",
     // The end of a round, and the end of a fish.
     "over.new": "Nytt spill",
     "over.leave": "Gå ut",
