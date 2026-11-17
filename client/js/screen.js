@@ -50,7 +50,17 @@ export function setupFullscreen(onResize) {
   const rotateButton = document.getElementById("rotate-fullscreen");
   const rotateNote = document.getElementById("rotate-note");
   const root = document.documentElement;
-  if (!document.fullscreenEnabled || !root.requestFullscreen) return;
+  // The webkit-prefixed names are the fallback for older Safari.
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const isFull = () =>
+    !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (
+    !(document.fullscreenEnabled || document.webkitFullscreenEnabled) ||
+    !request ||
+    !exit
+  )
+    return;
 
   button.hidden = false;
   // Whether this browser can pin the orientation decides what the overlay's
@@ -65,7 +75,7 @@ export function setupFullscreen(onResize) {
     statusKind = null;
   function paint() {
     const w = words(),
-      label = document.fullscreenElement ? w.exit : w.enter;
+      label = isFull() ? w.exit : w.enter;
     button.setAttribute("aria-label", label);
     button.title = label;
     if (rotateButton)
@@ -103,7 +113,7 @@ export function setupFullscreen(onResize) {
   }
 
   function sync() {
-    const active = !!document.fullscreenElement;
+    const active = isFull();
     button.setAttribute("aria-pressed", String(active));
     paint();
 
@@ -120,8 +130,8 @@ export function setupFullscreen(onResize) {
     if (rotateNote) rotateNote.hidden = true;
     try {
       // Fullscreen the whole page so the HUD and both touch sticks stay visible.
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await root.requestFullscreen();
+      if (isFull()) await exit.call(document);
+      else await request.call(root);
     } catch {
       if (trigger === rotateButton && rotateNote) {
         noteKind = "failed";
@@ -138,7 +148,12 @@ export function setupFullscreen(onResize) {
   }
   button.addEventListener("click", () => toggle(button));
   rotateButton?.addEventListener("click", () => toggle(rotateButton));
-  document.addEventListener("fullscreenchange", sync);
+  // One event, matching the API in use: hearing both would run sync() twice,
+  // and a second orientation lock aborts the first, which reads as a refusal.
+  document.addEventListener(
+    root.requestFullscreen ? "fullscreenchange" : "webkitfullscreenchange",
+    sync,
+  );
   document.addEventListener("arcade:lang", paint);
   sync();
 }

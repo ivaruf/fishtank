@@ -31,6 +31,12 @@ const SFX_KEY = "fishtank.vol.sfx.v1";
 const DEFAULT_MUSIC = 0.55;
 const DEFAULT_SFX = 0.9;
 const clamp = (value) => Math.min(1, Math.max(0, Number(value) || 0));
+// The store is shared by every game on the origin, so anything may be under
+// these keys: a value that is not a finite number keeps the default.
+const stored = (raw, fallback) => {
+  const value = parseFloat(raw);
+  return Number.isFinite(value) ? clamp(value) : fallback;
+};
 export function createAudio({ base = "assets/audio/" } = {}) {
   let context = null,
     master,
@@ -47,10 +53,8 @@ export function createAudio({ base = "assets/audio/" } = {}) {
     // Mute is kept as its own thing rather than folded into "both sliders at
     // zero": it is one tap in the header and it has to give you back the mix
     // you had, which a pair of zeroed sliders cannot.
-    const storedMusic = localStorage.getItem(MUSIC_KEY);
-    const storedSfx = localStorage.getItem(SFX_KEY);
-    if (storedMusic !== null) musicVolume = clamp(storedMusic);
-    if (storedSfx !== null) sfxVolume = clamp(storedSfx);
+    musicVolume = stored(localStorage.getItem(MUSIC_KEY), DEFAULT_MUSIC);
+    sfxVolume = stored(localStorage.getItem(SFX_KEY), DEFAULT_SFX);
   } catch {
     /* Storage unavailable: start unmuted, at the authored mix. */
   }

@@ -65,7 +65,7 @@ const STRINGS = {
     // The corner and the page.
     "tank.label": "3D-akvarium",
     "menu.open": "Åpne menyen",
-    "menu.title": "Meny (Esc)",
+    "menu.title": "Meny",
     "mute.on": "Slå av lyden",
     "mute.off": "Slå på lyden",
     // The start screen.
@@ -99,7 +99,7 @@ const STRINGS = {
     // The way out. Plain, and the same in every game in the arcade.
     "exit.arcade": "Tilbake til arkaden",
     "exit.close": "Lukk",
-    "exit.yourself": "Lukk fanen selv",
+    "exit.yourself": "Lukk vinduet selv",
     "exit.refused":
       "Nettleseren lar ikke dette vinduet lukke seg selv – lukk det selv for å avslutte.",
     back: "Tilbake",
@@ -232,6 +232,7 @@ const STRINGS = {
     "dialog.label": "Meny",
     "pause.menu": "MENY",
     "pause.paused": "PAUSE",
+    "pause.settings": "INNSTILLINGER",
     graphics: "GRAFIKK",
     sound: "LYD",
     music: "MUSIKK",
@@ -293,7 +294,7 @@ const STRINGS = {
   en: {
     "tank.label": "3D aquarium",
     "menu.open": "Open the menu",
-    "menu.title": "Menu (Esc)",
+    "menu.title": "Menu",
     "mute.on": "Mute sound",
     "mute.off": "Unmute sound",
     "name.label": "Your name",
@@ -325,7 +326,7 @@ const STRINGS = {
     "build.unknownTitle": "Could not find a build number to report.",
     "exit.arcade": "Back to arcade",
     "exit.close": "Close",
-    "exit.yourself": "Close this tab yourself",
+    "exit.yourself": "Close the window yourself",
     "exit.refused":
       "Your browser will not let this window close itself — close it yourself to finish.",
     back: "Back",
@@ -443,6 +444,7 @@ const STRINGS = {
     "dialog.label": "Menu",
     "pause.menu": "MENU",
     "pause.paused": "PAUSED",
+    "pause.settings": "SETTINGS",
     graphics: "GRAPHICS",
     sound: "SOUND",
     music: "MUSIC",

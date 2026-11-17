@@ -42,7 +42,7 @@
        main.js takes their words from this file's own verb() so they cannot
        promise different things. Classic and deferred on purpose, so /arcade/
        being unreachable costs the way out rather than the whole page. -->
-    <script src="../../arcade/exit.js" defer></script>
+    <script src="../../arcade/exit.js" defer data-handled="optional"></script>
     <!-- The address change. Inert until gophercloud.games answers; see the file. -->
     <script src="moved.js" defer></script>
     <!-- Stops a tablet treating the tank as a page of text: no selection, no
@@ -215,7 +215,7 @@
             class="game-menu secondary"
             type="button"
             aria-label="Åpne menyen"
-            title="Meny (Esc)"
+            title="Meny"
             data-i18n-aria="menu.open"
             data-i18n-title="menu.title"
           >
@@ -630,7 +630,7 @@
         <label class="sound-setting" for="vol-music"
           ><span
             ><span data-i18n="music">MUSIKK</span> ·
-            <b id="vol-music-val">55</b></span
+            <output id="vol-music-val" for="vol-music">55</output></span
           >
           <input
             id="vol-music"
@@ -646,7 +646,7 @@
         <label class="sound-setting" for="vol-sfx"
           ><span
             ><span data-i18n="effects">EFFEKTER</span> ·
-            <b id="vol-sfx-val">90</b></span
+            <output id="vol-sfx-val" for="vol-sfx">90</output></span
           >
           <input
             id="vol-sfx"

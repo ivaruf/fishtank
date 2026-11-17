@@ -221,11 +221,16 @@ ask("version.json")
       $("version").onclick = () =>
         // Drop the worker's copy too, and wait for it: a reload that overtakes
         // the deletions just serves the same files back. Best effort either
-        // way — the reload happens however the cleanup goes.
+        // way — the reload happens however the cleanup goes. Only fishtank-
+        // keys: CacheStorage is shared by every game on this origin (sw.js).
         Promise.resolve()
           .then(() => caches?.keys())
           .then((all) =>
-            Promise.all((all ?? []).map((key) => caches.delete(key))),
+            Promise.all(
+              (all ?? [])
+                .filter((key) => key.startsWith("fishtank-"))
+                .map((key) => caches.delete(key)),
+            ),
           )
           .catch(() => {})
           .finally(() => location.reload());
@@ -620,10 +625,14 @@ function openGameMenu() {
   // still hunting you is worse than one that never claimed to be.
   if (inRound) network?.request("PAUSE", { on: true });
   const alone = state?.players.length === 1;
-  // MENU over a panel that has not stopped anything, PAUSE over one that has.
-  // It said the game's own name until 2026-10-10, when the arcade's menus
-  // went plain: a panel is named for what it is.
-  say("pause-tag", inRound && alone ? "pause.paused" : "pause.menu");
+  // MENU over a panel that has not stopped anything, PAUSE over one that has,
+  // SETTINGS outside a round, as every cabinet names that face. It said the
+  // game's own name until 2026-10-10, when the arcade's menus went plain: a
+  // panel is named for what it is.
+  say(
+    "pause-tag",
+    !inRound ? "pause.settings" : alone ? "pause.paused" : "pause.menu",
+  );
   say("continue", inRound ? "resume" : "back");
   // On the menu screen there is no round or lobby to step out of, so the
   // panel is Settings with a Back and no "Leave game".
