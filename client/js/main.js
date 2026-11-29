@@ -178,9 +178,9 @@ const ask = (url) =>
   fetch(url, { cache: "no-store" }).then((r) =>
     r.ok ? r.json() : Promise.reject(new Error(r.status)),
   );
-// tools/build-static.mjs writes version.json beside the page. Serving the
-// repo directly for development has no such file, which is why "build unknown"
-// below is a normal thing to see rather than a fault.
+// version.json is committed beside the page and bumped with every release
+// (client/sw.js says what else moves with it), so a missing one, "build
+// unknown" below, means the site is not serving client/ as it should.
 // What the build line knows, kept so a language switch can say it again.
 let served = null;
 function paintVersion() {

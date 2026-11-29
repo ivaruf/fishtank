@@ -128,13 +128,13 @@ Two things the tests caught that the design did not:
 
 ## GitHub Pages: done
 
-Every path in the app is relative now, and `tools/build-static.mjs` publishes
-the repository's own shape — `client/` and `shared/` as siblings, with a
+Every path in the app is relative now, and Pages publishes the repository's
+own shape — `client/` and `shared/` as siblings, with a
 redirect at the root. That is the whole trick: `../../shared/x.js` then
 resolves identically on disk and under `/<repo>/`, without relying on browsers
 clamping `..` at the origin root, which the old paths were quietly depending
-on. The build also copies Babylon out of `node_modules`, so the CDN stays a
-fallback, and writes a `version.json` for the menu's build line to read - it
+on. Babylon's fallback copies are committed in `client/vendor/`, so the CDN stays
+a fallback, and `client/version.json` is what the menu's build line reads - it
 stood in for `/healthz` when there was a server to answer that, and is now the
 only build report there is.
 
@@ -147,7 +147,10 @@ with template literals, so an earlier grep for absolute paths missed them and
 the game had silently fallen back to procedural fish; and the service worker
 was still registered from `/sw.js`, so it never installed.
 
-`.github/workflows/pages.yml` builds and deploys on pushes to this branch.
+Pages serves `main` as it is, like every other game in the hub (since
+2026-11-29). Until then `tools/build-static.mjs` assembled a `_site` in an
+Actions workflow; it only ever mirrored this layout, and the workflow once
+blocked every deploy for two months without a sign, so it went.
 
 ## Signalling, with nothing of ours running
 

@@ -1,3 +1,5 @@
 # moved.js is the hub's domain-move rescue script, kept byte-identical in every
 # game. Formatting it here would fork it, and failing on it stops the deploy.
 client/moved.js
+# Third-party bundles, committed as the CDN's fallback (client/sw.js, index.html).
+client/vendor/

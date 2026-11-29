@@ -13,10 +13,12 @@
 //                     serving them instantly and refreshing behind the scenes
 //                     costs one stale load after a rebuild and nothing else.
 //
-// The name is what retires old entries, so it carries the build:
-// tools/build-static.mjs rewrites this line when it publishes. A fixed name
-// meant a deploy could not evict anything this worker had already precached.
-const CACHE = "fishtank-dev";
+// The name is what retires old entries, so it carries the version. BUMP IT
+// WITH EVERY DEPLOY (hub CLAUDE.md section 3), together with BUILD in
+// js/build.js and "version" in version.json - tests/release.test.js fails if
+// the three disagree. Pages serves main as it is since 2026-11-29; until then
+// tools/build-static.mjs stamped the commit here in an Actions build.
+const CACHE = "fishtank-v2.0.0"; // deploys from main, like every other game
 // Enough to boot the menu and start a solo game with no network at all.
 const SHELL = [
   "./",

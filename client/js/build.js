@@ -8,7 +8,8 @@
 // which reads version.json with `cache: "no-store"`, was showing the new
 // number the whole time. Comparing the two is what catches it.
 //
-// tools/build-static.mjs rewrites the string below when it publishes. "dev"
-// means nobody stamped it: running from the repo or served by the Node server,
-// where there is nothing to compare against.
-export const BUILD = "dev";
+// Bumped by hand with every release, with the cache name in sw.js and the
+// version in version.json (tests/release.test.js holds the three together).
+// It was stamped by tools/build-static.mjs until Pages started serving main
+// directly (2026-11-29). "dev" would turn the comparison off.
+export const BUILD = "v2.0.0";
