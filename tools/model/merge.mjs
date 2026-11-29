@@ -40,8 +40,8 @@
  *    merged further, but instances of a skinned mesh share one skeleton, and
  *    every fish here is an instance with its own swim phase and its own dash.
  *
- * Fish tiers -low, standard and -high are merged; -hd is Ultra's, which the
- * game no longer loads, and is left as Blender wrote it.
+ * Every fish tier is merged, -low to -hd (Ultra's, which a mouse-and-keyboard
+ * machine starts at).
  *
  * SELF-CHECKS: every file keeps its triangle count, and a fish keeps every
  * animated node and channel. Any failure throws before the file is written.
@@ -201,7 +201,7 @@ async function mergeFile(file, kind) {
 }
 
 const fish = readdirSync(path.join(ASSETS, "models"))
-  .filter((f) => f.endsWith(".glb") && !f.endsWith("-hd.glb"))
+  .filter((f) => f.endsWith(".glb"))
   .sort();
 const scenery = readdirSync(path.join(ASSETS, "scenery"))
   .filter((f) => f.endsWith(".glb"))

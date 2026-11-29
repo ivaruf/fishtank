@@ -17,10 +17,15 @@
 // up, and remembers where it stopped (games/CLAUDE.md section 10;
 // neonfox/js/quality.js is the reference this copies).
 //
-// Ultra went with the picker. It supersampled past the display's own density,
-// which is a luxury to ask for and never one to hand out: a phone that could
-// hold 30 fps there would be left at 30 instead of running Sharper at 60. The
-// HD fish it loaded are still in assets/models; nothing asks for them.
+// ULTRA IS A LUXURY ON TOP, AND IT HAS TO EARN IT. It supersamples past the
+// display's own density with the densest fish, seabed and office, and "the
+// best level that holds 30 fps" would leave a phone that just manages it at 30
+// instead of running Sharper at 60. So Ultra is held to ULTRA_FPS, nearly the
+// display's own rate, and only a mouse-and-keyboard machine starts there: a
+// phone or tablet would download the heaviest assets on its first visit only
+// to drop them seconds later, so it starts at Sharper, where it always has.
+// (Ultra left with the picker on 2026-11-29 and came back the same day, on
+// these terms: "the ultra fish can probably run fine on the Mac".)
 //
 // A new key, because the old one ("fishtank.quality") holds a CHOICE made in a
 // menu that no longer exists. Read as a starting level it would trap anyone
@@ -40,11 +45,16 @@ export const TIERS = Object.freeze(
     // Up to 2 render pixels per screen pixel, denser fish, and the authored
     // seabed, office and filter detail.
     { id: "sharp", label: "Sharper" },
+    // Supersampled 1.5x past the display, the -hd fish and the densest
+    // seabed and office. A mouse-and-keyboard machine's start, held to ULTRA_FPS.
+    { id: "ultra", label: "Ultra" },
   ].map(Object.freeze),
 );
 // Best first: where a device starts, and the way down.
 export const LADDER = Object.freeze(TIERS.map((t) => t.id).reverse());
 const KEY = "fishtank.quality.v2";
+// A mouse is the primary pointer: a desk machine, which starts at Ultra.
+const DESK = Boolean(globalThis.matchMedia?.("(pointer: fine)").matches);
 const known = (id) => TIERS.some((t) => t.id === id);
 function saved() {
   try {
@@ -53,7 +63,7 @@ function saved() {
   } catch {
     /* Private mode or a blocked store: start at the top and find out again. */
   }
-  return LADDER[0];
+  return DESK ? "ultra" : "sharp";
 }
 class Quality extends EventTarget {
   #value = saved();
@@ -93,6 +103,10 @@ export const quality = new Quality();
  * in battery saver that paces the page at exactly 30 is not read as
  * struggling. Far below the line it drops more than one level at once.
  *
+ * Ultra's line is ULTRA_FPS instead: missing it costs one step, to Sharper,
+ * and a device that misses even the 30 line there is judged as if it had
+ * started at Sharper, so a slow machine still reaches Simplest in one step.
+ *
  * Only down: a ladder that climbs and falls flickers between two looks, and a
  * frame rate that recovers after a step is the step working. The adaptive
  * resolution further down (reliefStep) still eases pixels within a level, in
@@ -102,9 +116,11 @@ export const quality = new Quality();
  * the buffer in place. `now` is injectable for the tests.
  */
 export const FPS_LINE = 30;
+export const ULTRA_FPS = 55;
 const WINDOW_MS = 2500;
 const SETTLE_MS = 1500;
 const LINE_MS = 1000 / (FPS_LINE - 2);
+const ULTRA_LINE_MS = 1000 / ULTRA_FPS;
 export function createGovernor(target = quality) {
   const times = new Float32Array(1024); // a window at up to 400 Hz
   let count = 0;
@@ -116,7 +132,7 @@ export function createGovernor(target = quality) {
     elapsed = 0;
   }
   function sample(ms) {
-    const at = LADDER.indexOf(target.value);
+    let at = LADDER.indexOf(target.value);
     if (at < 0 || at === LADDER.length - 1) return;
     if (globalThis.document?.hidden || !(ms > 0) || ms > 1000) return hold();
     if (settle > 0) {
@@ -128,7 +144,10 @@ export function createGovernor(target = quality) {
     if (elapsed < WINDOW_MS) return;
     const slow = times.subarray(0, count).sort()[Math.floor(count * 0.75)];
     hold();
-    if (slow <= LINE_MS) return;
+    if (slow <= (at === 0 ? ULTRA_LINE_MS : LINE_MS)) return;
+    // Missing Ultra's line but not the 30 one is a step to Sharper; missing
+    // both is judged from Sharper.
+    if (at === 0 && slow > LINE_MS) at = 1;
     // Far below the line: skip the levels that obviously will not do.
     const drop = slow > 1000 / 12 ? 3 : slow > 1000 / 20 ? 2 : 1;
     const next = LADDER[Math.min(LADDER.length - 1, at + drop)];
@@ -139,23 +158,26 @@ export function createGovernor(target = quality) {
   }
   return { sample, hold };
 }
-// Babylon scaling is inverse: 0.5 draws two pixels per CSS pixel. Potato
-// renders fewer pixels than the page has, which on a tablet is the single
-// biggest thing available to give up.
+// Babylon scaling is inverse: 0.5 draws two pixels per CSS pixel. Ultra
+// supersamples 1.5x beyond the display's own density, capped at 3x; potato
+// goes the other way and renders fewer pixels than the page has, which on a
+// tablet is the single biggest thing available to give up.
 export function hardwareScaling(mode, devicePixelRatio = 1) {
   const dpr = Math.max(1, devicePixelRatio);
   if (mode === "potato") return 1.7;
+  if (mode === "ultra") return 1 / Math.min(dpr * 1.5, 3);
   const cap = { battery: 1, balanced: 1.5, sharp: 2 }[mode] ?? 1.5;
   return 1 / Math.min(dpr, cap);
 }
-// Upgraded species have authored tiers; other fish keep their standard model.
-// Potato takes the lightest authored silhouette there is.
+// Upgraded species have authored tiers; other fish keep standard/HD. Potato
+// takes the lightest authored silhouette there is.
 export const modelDetail = (mode) =>
   ({
     potato: "low",
     battery: "low",
     balanced: "standard",
     sharp: "high",
+    ultra: "hd",
   })[mode] ?? "standard";
 // Adaptive resolution. Older tablets are fill-rate bound long before they run
 // out of CPU, so when frames get slow the cheapest thing to give up is pixels:

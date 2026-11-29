@@ -9,12 +9,12 @@ globalThis.localStorage = {
   getItem: (k) => store.get(k) ?? null,
   setItem: (k, v) => store.set(k, String(v)),
 };
-const { createGovernor, quality, LADDER, FPS_LINE } =
+const { createGovernor, quality, LADDER, FPS_LINE, ULTRA_FPS } =
   await import("../client/js/quality.js");
 
 // A stand-in for `quality` that records the steps, so each test starts at the
 // top of the ladder and the real module's single value is not shared.
-const level = (value = LADDER[0]) => {
+const level = (value = "sharp") => {
   const steps = [];
   return {
     get value() {
@@ -32,10 +32,38 @@ const run = (gov, ms, seconds) => {
   for (let t = 0; t < seconds * 1000; t += ms) gov.sample(ms);
 };
 
-test("a fresh device starts at the top, and the ladder ends at Simplest", () => {
-  assert.deepEqual(LADDER, ["sharp", "balanced", "battery", "potato"]);
-  assert.equal(quality.value, "sharp", "nothing stored: the best level");
+test("a fresh touch device starts at Sharper, and the ladder ends at Simplest", () => {
+  assert.deepEqual(LADDER, ["ultra", "sharp", "balanced", "battery", "potato"]);
+  // No matchMedia here, so no mouse: Ultra is a desk machine's start only.
+  assert.equal(quality.value, "sharp", "nothing stored, no mouse: Sharper");
   assert.equal(FPS_LINE, 30);
+  assert.equal(ULTRA_FPS, 55);
+});
+
+test("Ultra must hold nearly the display's rate, and missing it costs one step", () => {
+  const smooth = level("ultra");
+  run(createGovernor(smooth), 1000 / 58, 20);
+  assert.deepEqual(smooth.steps, [], "58 fps keeps Ultra");
+  const fair = level("ultra");
+  run(createGovernor(fair), 1000 / 45, 5);
+  assert.deepEqual(
+    fair.steps,
+    ["sharp"],
+    "45 fps would do for Sharper, not Ultra",
+  );
+});
+
+test("a device that misses even 30 on Ultra is judged from Sharper", () => {
+  const slow = level("ultra");
+  run(createGovernor(slow), 1000 / 24, 5);
+  assert.deepEqual(slow.steps, ["balanced"], "24 fps: one below Sharper");
+  const crawling = level("ultra");
+  run(createGovernor(crawling), 1000 / 10, 5);
+  assert.deepEqual(
+    crawling.steps,
+    ["potato"],
+    "10 fps: still one step to the floor",
+  );
 });
 
 test("a device that holds 30 fps is left where it is", () => {
