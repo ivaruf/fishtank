@@ -10,6 +10,24 @@ export const palette = [
   "#f4de9b",
   "#81d3e1",
 ];
+// The fish and scenery GLBs carry their colours per vertex since
+// tools/model/merge.mjs (2026-11-29): one primitive per moving part instead of
+// one per colour. glTF stores them linear and StandardMaterial wants gamma, the
+// same conversion the material colours get below, so each geometry is
+// converted once when its model loads. VEC3 on disk, so no vertex alpha.
+export function gammaVertexColours(meshes) {
+  const done = new Set();
+  for (const mesh of meshes) {
+    const colours =
+      mesh.geometry && mesh.getVerticesData(B.VertexBuffer.ColorKind);
+    if (!colours || done.has(mesh.geometry)) continue;
+    done.add(mesh.geometry);
+    const stride = mesh.getVertexBuffer(B.VertexBuffer.ColorKind).getSize();
+    for (let i = 0; i < colours.length; i++)
+      if (i % stride < 3) colours[i] = Math.pow(colours[i], 1 / 2.2);
+    mesh.setVerticesData(B.VertexBuffer.ColorKind, colours, false, stride);
+  }
+}
 export function material(scene, name, color, emissive = 0) {
   const m = new B.StandardMaterial(name, scene);
   m.diffuseColor =
@@ -287,6 +305,7 @@ export async function loadFishModels(
 function prepare(container, scene, species, detail) {
   // The glTF loader auto-plays the first clip on the hidden source model.
   for (const group of container.animationGroups) group.stop();
+  gammaVertexColours(container.meshes);
   // The scene has no environment texture, so swap the exported PBR materials
   // for the same StandardMaterial look as the rest of the aquarium. glTF base
   // colors are linear; StandardMaterial expects gamma space. The two lights add

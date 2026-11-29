@@ -12,17 +12,17 @@
 // If a load fails the tank simply does without that asset, and the collision
 // stays regardless: a player on a slow connection meets the same walls, they
 // just cannot see what they are.
-import { material } from "./fish.js";
+import { gammaVertexColours, material } from "./fish.js";
 import { SCENERY } from "../../shared/scenery.js";
 const B = window.BABYLON;
 export const sceneryUrl = (asset) => `assets/scenery/${asset}.glb`;
 // Loads each distinct asset once and hands out GPU-instanced copies, the same
-// bargain fish.js strikes: fourteen placements cost seven geometries. What it
-// does not save is batches - an asset is dozens of separate little meshes, so
-// the pack costs roughly 250 draw calls. If that ever shows up on a slow
-// tablet, the lever is merging each asset down to one mesh per material, the
-// way buildKelp already merges a forest into two. The load hook is injectable
-// so a caller can feed the .glb files in from disk.
+// bargain fish.js strikes: fourteen placements cost seven geometries. Each
+// asset is ONE mesh since tools/model/merge.mjs (2026-11-29), its colours in
+// the vertices: it was dozens of little meshes and the pack cost ~230 draw
+// calls, which this file's header used to name as the lever to pull if it
+// ever showed up on a slow tablet. It showed up in a profile first. The load
+// hook is injectable so a caller can feed the .glb files in from disk.
 export async function loadScenery(
   scene,
   load = (asset) => B.LoadAssetContainerAsync(sceneryUrl(asset), scene),
@@ -60,6 +60,7 @@ export async function loadScenery(
 // Slightly darker than the fish get, so a landmark never out-glows a fish
 // swimming past it.
 function standardize(container, scene) {
+  gammaVertexColours(container.meshes);
   const converted = new Map();
   for (const mesh of container.meshes) {
     const pbr = mesh.material;

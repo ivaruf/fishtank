@@ -1,0 +1,13 @@
+{
+  "name": "fishtank-model-tools",
+  "private": true,
+  "type": "module",
+  "description": "Build-time only: merges the shipped fish and scenery models down to fewer draw calls. Nothing here is loaded by the game.",
+  "scripts": {
+    "merge": "node merge.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/functions": "4.5.1"
+  }
+}
