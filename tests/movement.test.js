@@ -45,10 +45,6 @@ test("high-DPI screens render above CSS resolution with bounded quality choices"
   assert.equal(hardwareScaling("sharp", 3), 0.5);
   assert.equal(hardwareScaling("battery", 3), 1);
   assert.equal(hardwareScaling("sharp", 1), 1);
-  // Ultra supersamples past the display density but stays bounded.
-  assert.equal(hardwareScaling("ultra", 1), 1 / 1.5);
-  assert.equal(hardwareScaling("ultra", 2), 1 / 3);
-  assert.equal(hardwareScaling("ultra", 4), 1 / 3);
   // Potato is the only tier that goes the other way: fewer render pixels than
   // the page has, whatever the display is, because on the device this exists
   // for the pixels are the problem.
@@ -58,7 +54,6 @@ test("high-DPI screens render above CSS resolution with bounded quality choices"
     hardwareScaling("potato", 2) > hardwareScaling("battery", 2),
     "potato draws fewer pixels than battery saver",
   );
-  assert.equal(modelDetail("ultra"), "hd");
   assert.equal(modelDetail("sharp"), "high");
   assert.equal(modelDetail("balanced"), "standard");
   assert.equal(modelDetail("battery"), "low");
@@ -68,15 +63,15 @@ test("high-DPI screens render above CSS resolution with bounded quality choices"
   assert.equal(hardwareScaling("nonsense", 2), 1 / 1.5);
 });
 
-// The tier list is what both pickers draw and what the renderers switch on, so
+// The tier list is what the governor walks and what the renderers switch on, so
 // it has to stay ordered and consistent with the two functions above.
 test("the tier list runs cheapest to dearest and every tier is handled", () => {
   assert.deepEqual(
     TIERS.map((t) => t.id),
-    ["potato", "battery", "balanced", "sharp", "ultra"],
+    ["potato", "battery", "balanced", "sharp"],
   );
   for (const tier of TIERS) {
-    assert.ok(tier.label && tier.note, `${tier.id} has a label and a note`);
+    assert.ok(tier.label, `${tier.id} has a label for the console`);
     assert.ok(
       ["low", "standard", "high", "hd"].includes(modelDetail(tier.id)),
       `${tier.id} maps to a real model tier`,

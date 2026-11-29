@@ -26,9 +26,8 @@
 // every device turns that into a sentence in its own language, so a Norwegian
 // host and an English guest each read their own.
 //
-// Imports nothing, and touches the DOM only through guards: quality.js speaks
-// through this file and the node test suite imports quality.js with no
-// document at all, or a fake one.
+// Imports nothing, and touches the DOM only through guards: the node test suite
+// imports modules that import this one with no document at all, or a fake one.
 //
 // Loaded twice on purpose and evaluated once: index.html pulls it in as an
 // async module ahead of the 8 MB Babylon bundle so the markup is in the chosen
@@ -233,7 +232,6 @@ const STRINGS = {
     "pause.menu": "MENY",
     "pause.paused": "PAUSE",
     "pause.settings": "INNSTILLINGER",
-    graphics: "GRAFIKK",
     sound: "LYD",
     music: "MUSIKK",
     effects: "EFFEKTER",
@@ -243,28 +241,6 @@ const STRINGS = {
     resume: "Fortsett",
     "leave.game": "Avslutt spillet",
     "leave.lobby": "Gå ut av lobbyen",
-    // The graphics picker.
-    "quality.aria": "Grafikkvalitet",
-    "quality.potato": "Enklest",
-    "quality.potato.note": "Strektegning og flate farger, som første uka",
-    "quality.potato.long":
-      "Akvariet slik det så ut den første uka: strektegning, rutenett på sanden, flate farger og ingenting utenfor glasset. For et gammelt nettbrett, eller for moro skyld.",
-    "quality.battery": "Batterisparing",
-    "quality.battery.note": "Én piksel per piksel, enkleste fisker",
-    "quality.battery.long":
-      "Én tegnet piksel per skjermpiksel, og de letteste fiskene.",
-    "quality.balanced": "Balansert",
-    "quality.balanced.note": "Standardvalget",
-    "quality.balanced.long":
-      "Opptil 1,5 tegnede piksler per skjermpiksel, og de vanlige fiskene.",
-    "quality.sharp": "Skarpere",
-    "quality.sharp.note": "Finere fisker, havbunn og kontor",
-    "quality.sharp.long":
-      "Opptil 2 tegnede piksler per skjermpiksel, finere fisker, og den detaljerte havbunnen, kontoret og filteret.",
-    "quality.ultra": "Ultra",
-    "quality.ultra.note": "Overskarpt, finest av alt",
-    "quality.ultra.long":
-      "Tegnet skarpere enn skjermen selv klarer å vise, og det fineste av alt.",
     // Touch play.
     "zone.swim": "Svøm",
     "zone.look": "Se",
@@ -445,7 +421,6 @@ const STRINGS = {
     "pause.menu": "MENU",
     "pause.paused": "PAUSED",
     "pause.settings": "SETTINGS",
-    graphics: "GRAPHICS",
     sound: "SOUND",
     music: "MUSIC",
     effects: "EFFECTS",
@@ -455,27 +430,6 @@ const STRINGS = {
     resume: "Resume",
     "leave.game": "Leave game",
     "leave.lobby": "Leave lobby",
-    "quality.aria": "Graphics quality",
-    "quality.potato": "Simplest",
-    "quality.potato.note": "Wireframe and flat colour, like week one",
-    "quality.potato.long":
-      "The tank as it looked in its first week: a wireframe frame, a grid on the sand, flat colours and no room beyond the glass. For an old tablet, or for a laugh.",
-    "quality.battery": "Battery saver",
-    "quality.battery.note": "One pixel per pixel, simplest fish",
-    "quality.battery.long":
-      "One render pixel per screen pixel, and the lightest authored fish.",
-    "quality.balanced": "Balanced",
-    "quality.balanced.note": "The default",
-    "quality.balanced.long":
-      "Up to 1.5 render pixels per screen pixel, and the standard fish.",
-    "quality.sharp": "Sharper",
-    "quality.sharp.note": "Denser fish, authored seabed and office",
-    "quality.sharp.long":
-      "Up to 2 render pixels per screen pixel, denser fish, and the authored seabed, office and filter detail.",
-    "quality.ultra": "Ultra",
-    "quality.ultra.note": "Supersampled, densest of everything",
-    "quality.ultra.long":
-      "Supersampled past the display's own density, and the densest of everything.",
     "zone.swim": "Swim",
     "zone.look": "Look",
     "zone.swimHint": "PUSH TO SWIM · LET GO TO STOP",
@@ -549,7 +503,7 @@ export function setLang(next) {
   }
   paintStatic();
   // Everything that builds its words at runtime listens for this: main.js,
-  // quality.js, screen.js, and the crash bar's inline script.
+  // screen.js, and the crash bar's inline script.
   doc?.dispatchEvent?.(new CustomEvent("arcade:lang", { detail: lang }));
 }
 

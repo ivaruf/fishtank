@@ -1,127 +1,109 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-// Enough DOM to build the picker into. Only what quality.js touches: children,
-// classes, dataset, attributes, focus and events.
-class Node extends EventTarget {
-  constructor(tag = "div") {
-    super();
-    this.tagName = tag.toUpperCase();
-    this.children = [];
-    this.dataset = {};
-    this.attributes = {};
-    this.style = {};
-    this.className = "";
-    this.textContent = "";
-    this.title = "";
-    this.hidden = false;
-    this.focused = 0;
-  }
-  append(...nodes) {
-    for (const node of nodes) {
-      node.parent = this;
-      this.children.push(node);
-    }
-  }
-  replaceChildren(...nodes) {
-    this.children = [];
-    this.append(...nodes);
-  }
-  setAttribute(name, value) {
-    this.attributes[name] = String(value);
-  }
-  getAttribute(name) {
-    return this.attributes[name] ?? null;
-  }
-  focus() {
-    this.focused++;
-    document.activeElement = this;
-  }
-  descendants() {
-    return this.children.flatMap((c) => [c, ...c.descendants()]);
-  }
-  // A plain EventTarget does not bubble, and the keydown handling under test
-  // is bound to the row group while a player's key lands on whichever row has
-  // focus. So this walks up the parents itself.
-  bubble(type, props) {
-    const event = new Event(type, { cancelable: true });
-    for (const [k, v] of Object.entries(props))
-      Object.defineProperty(event, k, { value: v });
-    for (let at = this; at; at = at.parent) {
-      EventTarget.prototype.dispatchEvent.call(at, event);
-      if (event.cancelBubble) break;
-    }
-    return event;
-  }
-}
-const document = Object.assign(new Node("body"), {
-  createElement: (tag) => new Node(tag),
-  activeElement: null,
-});
-globalThis.document = document;
-globalThis.localStorage = undefined;
-const { mountQuality, quality, TIERS } =
-  await import("../client/js/quality.js");
-const fire = (target, type, props = {}) => target.bubble(type, props);
-// The mount puts the row group straight into the slot: there is no wrapper and
-// no trigger, because nothing opens.
-const mount = (slot) => {
-  document.append(slot);
-  mountQuality(slot);
-  const list = slot.children[0];
-  return { list, options: list.children };
+// The governor reads document.hidden and remembers its level in localStorage,
+// and nothing else of the page. Both are stood in for here.
+globalThis.document = { hidden: false };
+const store = new Map();
+globalThis.localStorage = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
 };
-const ticked = (p) =>
-  p.options.find((o) => o.getAttribute("aria-checked") === "true")?.dataset
-    .tier;
+const { createGovernor, quality, LADDER, FPS_LINE } =
+  await import("../client/js/quality.js");
 
-test("the rows are a radio group, and picking one sets the value", () => {
-  const p = mount(new Node());
-  assert.equal(p.options.length, TIERS.length, "every tier gets a row");
-  assert.equal(p.list.getAttribute("role"), "radiogroup");
-  assert.equal(p.options[0].getAttribute("role"), "radio");
-  assert.equal(p.list.hidden, false, "nothing is hidden behind a popup");
-  assert.equal(ticked(p), "balanced", "the current tier is marked");
+// A stand-in for `quality` that records the steps, so each test starts at the
+// top of the ladder and the real module's single value is not shared.
+const level = (value = LADDER[0]) => {
+  const steps = [];
+  return {
+    get value() {
+      return value;
+    },
+    set(id) {
+      value = id;
+      steps.push(id);
+    },
+    steps,
+  };
+};
+// Feed `seconds` of frames at a steady interval.
+const run = (gov, ms, seconds) => {
+  for (let t = 0; t < seconds * 1000; t += ms) gov.sample(ms);
+};
 
-  const potato = p.options.find((o) => o.dataset.tier === "potato");
-  potato.onclick();
-  assert.equal(quality.value, "potato", "picking sets the value");
-  assert.equal(ticked(p), "potato", "the tick moves");
-  assert.ok(potato.focused > 0, "the row keeps the focus it was given");
-  quality.set("balanced");
+test("a fresh device starts at the top, and the ladder ends at Simplest", () => {
+  assert.deepEqual(LADDER, ["sharp", "balanced", "battery", "potato"]);
+  assert.equal(quality.value, "sharp", "nothing stored: the best level");
+  assert.equal(FPS_LINE, 30);
 });
 
-test("two mounted groups are two views of one setting", () => {
-  const a = mount(new Node()),
-    b = mount(new Node());
-  a.options.find((o) => o.dataset.tier === "ultra").onclick();
-  assert.equal(quality.value, "ultra");
-  assert.equal(ticked(b), "ultra", "the other group's tick moves too");
-  b.options.find((o) => o.dataset.tier === "battery").onclick();
-  assert.equal(ticked(a), "battery", "and it works in both directions");
-  quality.set("balanced");
+test("a device that holds 30 fps is left where it is", () => {
+  const target = level();
+  const gov = createGovernor(target);
+  run(gov, 1000 / 31, 20);
+  assert.deepEqual(target.steps, []);
 });
 
-test("arrow keys walk the rows and wrap", () => {
-  const p = mount(new Node());
-  quality.set("potato");
-  p.options[0].focus();
-  assert.equal(document.activeElement.dataset.tier, "potato", "starts here");
-  fire(p.list, "keydown", { key: "ArrowDown" });
-  assert.equal(document.activeElement.dataset.tier, "battery");
-  fire(p.list, "keydown", { key: "ArrowUp" });
-  assert.equal(document.activeElement.dataset.tier, "potato");
-  fire(p.list, "keydown", { key: "ArrowUp" });
-  assert.equal(document.activeElement.dataset.tier, "ultra", "and it wraps");
-  quality.set("balanced");
+test("one slow level is one step down, judged after the scene settles", () => {
+  const target = level();
+  const gov = createGovernor(target);
+  run(gov, 1000 / 24, 1.4);
+  assert.deepEqual(target.steps, [], "nothing is judged while settling");
+  run(gov, 1000 / 24, 3);
+  assert.deepEqual(target.steps, ["balanced"]);
 });
 
-test("escape is left alone: the panel behind the rows owns it", () => {
-  const p = mount(new Node());
-  // Nothing here opens, so nothing here consumes the key. In the pause panel
-  // Escape means "back to the game", and a picker that swallowed it - as the
-  // dropdown had to - would take that away.
-  const event = fire(p.list, "keydown", { key: "Escape" });
-  assert.equal(event.defaultPrevented, false);
-  assert.equal(event.cancelBubble, false, "and it reaches the dialog");
+test("far below the line it drops several levels at once", () => {
+  const target = level();
+  run(createGovernor(target), 1000 / 10, 5);
+  assert.deepEqual(target.steps, ["potato"], "10 fps: straight to the floor");
+  const middling = level();
+  run(createGovernor(middling), 1000 / 16, 5);
+  assert.deepEqual(middling.steps, ["battery"], "16 fps: two levels");
+});
+
+test("the slowest quarter decides, so one hitch does not cost a level", () => {
+  const target = level();
+  const gov = createGovernor(target);
+  run(gov, 1000 / 60, 1.6); // settle
+  for (let i = 0; i < 400; i++) gov.sample(i % 50 === 0 ? 200 : 1000 / 60);
+  assert.deepEqual(
+    target.steps,
+    [],
+    "a hitch now and then is not a slow device",
+  );
+  // One window, after settling again: every other frame at 45 ms puts the
+  // slowest quarter at 22 fps, which is one level down.
+  gov.hold();
+  run(gov, 1000 / 60, 1.6);
+  for (let i = 0; i < 84; i++) gov.sample(i % 2 ? 45 : 1000 / 60);
+  assert.deepEqual(target.steps, ["balanced"], "every other frame slow is");
+});
+
+test("it never climbs back, and stops at the floor", () => {
+  const target = level("potato");
+  const gov = createGovernor(target);
+  run(gov, 1000 / 5, 10);
+  run(gov, 1000 / 120, 30);
+  assert.deepEqual(target.steps, []);
+});
+
+test("a hidden page or a long gap starts the settling again", () => {
+  const target = level();
+  const gov = createGovernor(target);
+  run(gov, 1000 / 24, 2);
+  gov.sample(3000); // the tab came back
+  run(gov, 1000 / 24, 1.4);
+  assert.deepEqual(target.steps, [], "settling again after the gap");
+  document.hidden = true;
+  run(gov, 1000 / 24, 5);
+  document.hidden = false;
+  assert.deepEqual(target.steps, [], "nothing judged while hidden");
+});
+
+test("a step is remembered under the new key", () => {
+  run(createGovernor(), 1000 / 24, 5);
+  assert.equal(quality.value, "balanced");
+  assert.equal(store.get("fishtank.quality.v2"), "balanced");
 });

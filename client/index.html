@@ -205,8 +205,8 @@
              the stroke width are this game's own; the shapes are not. -->
         <div class="display-controls">
           <!-- THE MENU, and three bars rather than a gear. A gear says
-               settings, and the panel behind this holds the graphics setting,
-               the two volumes AND the way out - which is more than settings,
+               settings, and the panel behind this holds the two volumes, the
+               language AND the way out - which is more than settings,
                on a screen where there may be nothing yet to close. It was a
                gear until the hub settled on three bars, and an X before that,
                back when it only appeared mid-round and only led out. -->
@@ -612,17 +612,15 @@
       <!-- Says PAUSED only when the tank really has stopped, which is when you
            are the only fish in it. main.js sets it. -->
       <div class="eyebrow" id="pause-tag">MENY</div>
-      <div class="group-label" id="graphics-label" data-i18n="graphics">
-        GRAFIKK
-      </div>
-      <div class="quality-slot" id="quality-play"></div>
+      <!-- No GRAPHICS rows any more (2026-11-29): the level is found by
+           watching the frame rate (js/quality.js), so there is nothing here to
+           pick. -->
       <!-- Two volumes, not the one the header's button already covers. Mute is
            a tap for the moment someone walks into the room; these are the mix,
            and they are two because the loops and the cues are two different
            requests - the theme down, the chomp left alone. They live behind the
-           menu plate with GRAPHICS rather than on the menu, for the same
-           reason the graphics picker moved in here: a thing you set once does
-           not belong permanently in front of the game.
+           menu plate rather than on the menu: a thing you set once does not
+           belong permanently in front of the game.
            Label above the slider, which is the shape this game already uses for
            MATCH LENGTH and DIFFICULTY in the lobby. -->
       <div class="group-label" id="sound-label" data-i18n="sound">LYD</div>

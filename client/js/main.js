@@ -2,7 +2,7 @@ import { setupFullscreen } from "./screen.js";
 import { t, locale, speciesName } from "./i18n.js";
 import { createAquarium } from "./world.js";
 import { createFish, loadFishModels, wornOutfit } from "./fish.js";
-import { mountQuality, quality, modelDetail, reliefStep } from "./quality.js";
+import { createGovernor, quality, modelDetail, reliefStep } from "./quality.js";
 import { createPuffs, createSparks, createStream } from "./effects.js";
 import { createFilter } from "./filter.js";
 import { createAudio } from "./audio.js";
@@ -90,8 +90,8 @@ $("mute").addEventListener("click", () => {
 syncMute();
 audio.music("menu");
 // Fish drawn before the Blender models arrive are rebuilt once they are cached.
-// Quality swaps in the authored model tiers; loads are chained so the last choice
-// always wins even if the player flips the selector quickly.
+// Quality swaps in the authored model tiers; loads are chained so the last level
+// always wins even if the governor steps twice in quick succession.
 let modelsLoading = Promise.resolve(),
   loadedDetail = null;
 function loadModels() {
@@ -104,17 +104,16 @@ function loadModels() {
       if (failed.length)
         console.warn(`Using procedural fish for: ${failed.join(", ")}`);
       clearFish();
+      // Rebuilt fish compile shaders for a frame or two: not this device's pace.
+      governor.hold();
     });
 }
+// The graphics level steps down by itself while this device cannot hold 30 fps
+// (quality.js says how it watches); nobody picks it, so there is no picker.
+const governor = createGovernor();
 loadModels();
 // quality.js owns the value and remembers it; this only reacts to it.
 quality.addEventListener("change", loadModels);
-// One copy, in the panel the menu plate opens - which is every screen, so
-// there is nowhere left that needs a second one. The header's dropdown went with it: it
-// was a settings control living permanently in the chrome, in front of the two
-// buttons that are not settings, and it was the widest thing in the pill on
-// the one screen where the pill has least room.
-mountQuality($("quality-play"), () => audio.play("click"));
 // The two volume sliders beside it. `input` rather than `change`, so the bus
 // follows the thumb and you are setting a level you can hear rather than
 // guessing at a number - which is also why dragging either one clears the
@@ -1609,8 +1608,9 @@ portrait.addEventListener("change", () => {
   requestAnimationFrame(() => engine.resize());
 });
 // Adaptive resolution, checked a couple of times a second on Babylon's own
-// smoothed frame rate. Slow devices quietly draw fewer pixels instead of
-// asking anyone to find the quality menu, and ease back when they can.
+// smoothed frame rate. Slow devices quietly draw fewer pixels within their
+// graphics level, and ease back when they can; the level itself steps down
+// only when this is not enough (quality.js).
 let reliefAt = 0,
   relief = 1;
 // Checked at startup rather than the first time frames dip. This contract was
@@ -1654,6 +1654,7 @@ document.addEventListener("arcade:lang", () => {
 });
 engine.runRenderLoop(() => {
   if (portrait.matches) return;
+  governor.sample(engine.getDeltaTime());
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   time += dt;
   aquarium.animate(dt);
