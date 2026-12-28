@@ -325,11 +325,16 @@
            The die beside the field rolls another. It writes into the field
            rather than into the placeholder, because a name you asked for is a
            name you chose, and grey suggestion text would say otherwise. -->
-      <label class="sr-only" for="name" data-i18n="name.label"
-        >Navnet ditt</label
-      >
+      <!-- main.js moves this row into the menu panel while you are in a tank,
+           so a name can be changed there too. The label travels with it. -->
       <div class="name-row">
-        <input id="name" maxlength="18" autocomplete="nickname" />
+        <input
+          id="name"
+          maxlength="18"
+          autocomplete="nickname"
+          aria-label="Navnet ditt"
+          data-i18n-aria="name.label"
+        />
         <button
           id="reroll-name"
           class="reroll secondary"
@@ -382,9 +387,11 @@
       </div>
       <div class="buttons">
         <button id="dive">
-          <b data-i18n="menu.play">Spill</b> <span>↗</span></button
+          <b data-i18n="menu.play">Spill</b></button
+        ><button id="together" class="secondary">
+          <b data-i18n="menu.multi">Flerspiller</b></button
         ><button id="join" class="secondary">
-          <b data-i18n="menu.join">Bli med</b> <span>→</span>
+          <b data-i18n="menu.join">Spill med kode</b>
         </button>
       </div>
       <!-- The way out, on the screen the player actually lands on. It is the
@@ -454,6 +461,22 @@
       </div>
       <div id="labels" class="labels"></div>
       <div id="toast" aria-live="polite"></div>
+    </section>
+    <!-- On screen for the second or two it takes to find the open tank, and
+         where it says so if there is none to be found. -->
+    <section id="quick" class="glass games" hidden>
+      <div class="eyebrow" data-i18n="quick.title">ÅPENT FOR ALLE</div>
+      <p class="games-hint" id="quick-note" role="status"></p>
+      <div class="buttons">
+        <button
+          id="quick-back"
+          class="secondary"
+          type="button"
+          data-i18n="back"
+        >
+          Tilbake
+        </button>
+      </div>
     </section>
     <!-- Joining, and nothing else. Hosting moved to Dive in, which lands in
          the lobby; this screen exists to get three pictures out of a player

@@ -195,11 +195,34 @@ A public broker is a real trade, and worth stating plainly:
   frozen, where the reconnect cannot get out). The lobby reports reachability
   rather than assuming it, the hosting device asks for a wake lock, and the
   guest's "no tank found" now mentions a sleeping host as a cause. Same test
-  now passes across 90 frozen seconds.
+  now passes across 90 frozen seconds. A refused reclaim disconnects the peer
+  again, so only the first try is immediate and the rest wait for the beat.
 
 The relay path is still there and still tested: a real data-channel-only
 offer framed to 849 bytes, inside the socket's 2 KB payload guard, with
 candidates trickling separately.
+
+## Quick join
+
+Since v2.1.0 the Multiplayer button asks nothing. It walks three open tanks with
+fixed, unseen names (`quick-1` to `quick-3`, `client/js/quick.js`) and for each
+one tries to claim the id at the broker. Claimed means this device hosts; taken
+means it joins; full or silent for 8 seconds means the next tank. The broker
+allows one holder per id, so two people pressing at once cannot both become the
+host. A guest on another protocol is told so rather than walked on.
+
+An open tank has no lobby: the round starts with the first fish in, whoever
+comes later drops into it, and anybody may start the next one. Its length and
+difficulty are therefore the defaults in `shared/config.js`; the sliders are in
+the lobby of a tank of your own, behind Play. Picture codes are unchanged, behind
+Play with a code, and are the way to a private game: anybody at all can land in
+an open tank, where they see the names in it, and a WebRTC peer can see the
+other's IP address.
+
+It needs the broker, since nothing else can say who holds a tank, and says so
+when there is none. A host that slept alone while somebody else reopened its
+tank goes and joins them. `tests/quick.test.js` runs the walk against a pretend
+broker.
 
 ## What is left
 

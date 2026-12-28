@@ -8,7 +8,8 @@ import { createFilter } from "./filter.js";
 import { createAudio } from "./audio.js";
 import { createControls } from "./controls.js";
 import { hostGame, joinGame, createHostEngine } from "./peer.js";
-import { hostRendezvous, joinRendezvous } from "./rendezvous.js";
+import { fail, hostRendezvous, joinRendezvous } from "./rendezvous.js";
+import { findRoom } from "./quick.js";
 import { BUILD } from "./build.js";
 import { fishName } from "./names.js";
 import {
@@ -269,7 +270,18 @@ const playerName = () => $("name").value.trim() || $("name").placeholder;
 $("reroll-name").onclick = () => {
   audio.play("click");
   $("name").value = fishName(playerName());
+  rename();
 };
+// In a tank already, a new name shows on everybody's screen at once.
+const rename = () => network?.request("NAME", { name: playerName() });
+$("name").addEventListener("input", rename);
+// There is one name row. In a tank it stands in the menu panel, above the
+// actions; anywhere else it is back on the menu screen.
+function placeName(inTank) {
+  const row = $("name").parentElement;
+  if (inTank) $("continue").before(row);
+  else $("species-label").before(row);
+}
 // Species picker: one card per model, remembered between visits.
 let chosenSpecies = SPECIES[0];
 try {
@@ -643,12 +655,14 @@ function openGameMenu() {
   // carries it too, the same as every other cabinet's.
   $("dialog-quit").hidden = !exitOffered;
   $("pause-note").hidden = true;
+  placeName(!!state);
   $("leave-dialog").showModal();
 }
 function continueGame() {
   leavePromptOpen = false;
   network?.request("PAUSE", { on: false });
   $("leave-dialog").close();
+  placeName(false);
   syncControls(
     state?.players.find((p) => p.id === myId),
     state?.phase,
@@ -675,7 +689,7 @@ $("leave-dialog").addEventListener("cancel", (event) => {
 //                            same press reaching anything else - the `cancel`
 //                            listener stays for the close requests that are
 //                            not keys, such as Android's back gesture.
-//   the join panel is up     its Back.
+//   the join panel is up     its Back, and the same for the open tank's.
 //   mid-session              opens the panel. Pausing is the host's call and
 //                            openGameMenu() only asks: alone in the water it
 //                            stops, with company it does not and says MENU.
@@ -690,10 +704,11 @@ function onEscape() {
     continueGame();
     return;
   }
-  if (!$("games").hidden) {
-    $("games-back").click();
-    return;
-  }
+  for (const id of ["games", "quick"])
+    if (!$(id).hidden) {
+      $(`${id}-back`).click();
+      return;
+    }
   if (state) {
     openGameMenu();
     return;
@@ -771,6 +786,8 @@ function leave(message = null) {
   clearFish();
   stopSignalling();
   say("peer-hint", null);
+  placeName(false);
+  $("quick").hidden = true;
   $("menu").hidden = false;
   $("hud").hidden = true;
   $("games").hidden = true;
@@ -797,6 +814,7 @@ function handlers(current, kind) {
       clearFish();
       $("menu").hidden = true;
       $("games").hidden = true;
+      $("quick").hidden = true;
       $("hud").hidden = false;
       say("error", null);
       touchMode = matchMedia("(pointer:coarse)").matches;
@@ -813,6 +831,7 @@ function handlers(current, kind) {
       // The transport's own room label is English and stays in the console:
       // a guest is always in a friend's tank, and says so in its own words.
       if (invite) say("connection", "conn.code", spellCode(invite.code));
+      else if (kind === "open") say("connection", "conn.open");
       else say("connection", solo ? "conn.solo" : "conn.friend");
       // Host and guest are two browsers with two copies of this code, so a
       // mismatch means one of them has not reloaded. It is the guest that can
@@ -940,7 +959,7 @@ $("join").onclick = () => {
   audio.play("click");
   if (network) return;
   $("games").hidden = false;
-  peerNote(null);
+  peerNote("peer.how");
   drawPicked();
 };
 // Peer to peer, which is now the only kind of multiplayer there is. One player
@@ -969,7 +988,8 @@ async function keepAwake() {
 // The browser lets go of the lock whenever the page is hidden and never takes
 // it back by itself, so a host returning to the tab has to ask again.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && invite && signalling) keepAwake();
+  if (!document.hidden && signalling && (invite || signalling.watch))
+    keepAwake();
 });
 function stopSignalling() {
   try {
@@ -993,6 +1013,123 @@ function peerNote(key, ...args) {
 // What a failed matchmaking step says: its own key where it has one, and its
 // English message where it is something nobody anticipated.
 const failure = (error) => error?.i18n ?? ["raw", error?.message ?? error];
+// What this player brings to a tank, whichever way they get into one.
+const swimmer = () => ({
+  name: playerName(),
+  species: chosenSpecies,
+  outfit: wornOutfit(),
+});
+// Multiplayer: straight into an open tank, as its host or its guest, whichever
+// it needs (quick.js). It has no lobby - the first one in is already swimming
+// when the next one appears - so there is nobody to wait for and no Start.
+async function playTogether() {
+  if (network || joining) return;
+  joining = true;
+  $("quick").hidden = false;
+  say("quick-note", "quick.looking");
+  const mine = attempt;
+  const cancelled = () => mine !== attempt;
+  try {
+    const found = await findRoom({
+      host: openTank,
+      join: enterTank,
+      cancelled,
+    });
+    if (!found && !cancelled()) throw fail("Every tank is full.", "quick.full");
+  } catch (error) {
+    if (cancelled()) return;
+    joining = false;
+    say("quick-note", ...failure(error));
+  }
+}
+async function openTank(room) {
+  const mine = attempt;
+  // The host exists before anyone can knock: a connection cannot arrive
+  // between the claim answering and the lines under it.
+  const opened = await hostRendezvous(
+    room,
+    (id, channel) => host.accept(id, channel),
+    { claim: true },
+  );
+  if (mine !== attempt) return opened.close();
+  signalling = opened;
+  const host = hostGame({
+    engine: createHostEngine,
+    join: swimmer(),
+    ...handlers(() => host, "open"),
+  });
+  network = host;
+  let away = false;
+  opened.watch?.(({ reachable, note }) => {
+    if (network !== host) return;
+    if (reachable) {
+      away = false;
+      return;
+    }
+    // This device slept, the broker let the tank go, and somebody else has
+    // opened it since. With nobody in ours, theirs is the one to be in.
+    if (note[0] === "net.stolen" && (state?.players.length ?? 1) === 1) {
+      leave();
+      playTogether();
+      return;
+    }
+    if (!away) toast(5000, "quick.away");
+    away = true;
+  });
+  keepAwake();
+  return true;
+}
+// How long an open tank gets to pick up, and then to let us in, before the
+// next is tried. A sleeping host still holds its name for a while.
+const QUICK_MS = 8000;
+async function enterTank(room) {
+  const mine = attempt;
+  const found = await joinRendezvous(room, { patience: QUICK_MS });
+  if (mine !== attempt) {
+    found.channel.close();
+    return found.close();
+  }
+  signalling = found;
+  try {
+    // In once the host says so. Until then a refusal, a closed line or silence
+    // only means the next tank; afterwards they mean what they always do.
+    await new Promise((resolve, reject) => {
+      const no = (key) => reject(fail(`Not let in (${key}).`, key));
+      const shared = handlers(() => guest, "open");
+      const guest = joinGame({
+        join: swimmer(),
+        channel: found.channel,
+        ...shared,
+        onWelcome(id, protocol, roomName) {
+          if (protocol !== PROTOCOL) return no("conn.mismatch");
+          shared.onWelcome(id, protocol, roomName);
+          resolve();
+        },
+        onError: (message, key) => no(`error.${key}`),
+        onClose: () => (myId ? shared.onClose() : no("net.noAnswer")),
+      });
+      network = guest;
+      setTimeout(no, QUICK_MS, "net.noAnswer");
+    });
+    return true;
+  } catch (error) {
+    if (mine === attempt) {
+      network?.close();
+      network = null;
+      stopSignalling();
+    }
+    throw error;
+  }
+}
+$("together").onclick = () => {
+  audio.play("click");
+  closePanel();
+  playTogether();
+};
+$("quick-back").onclick = () => {
+  audio.play("click");
+  leave();
+};
 // Dive in: host a tank and wait in the lobby. There is no separate solo path
 // any more, and there does not need to be - a tank with nobody in it is a solo
 // run, and one that a friend joins is not, which is the same tank either way.
@@ -1012,7 +1149,7 @@ $("dive").onclick = async () => {
     lobby: true,
     // In a worker, so looking at another tab does not freeze everyone else.
     engine: createHostEngine,
-    join: { name: playerName(), species: chosenSpecies, outfit: wornOutfit() },
+    join: swimmer(),
     ...handlers(() => host, "peer"),
   });
   network = host;
@@ -1062,11 +1199,7 @@ async function joinPeer(code) {
     joining = false;
     peerNote("peer.joined", spellCode(code));
     const guest = joinGame({
-      join: {
-        name: playerName(),
-        species: chosenSpecies,
-        outfit: wornOutfit(),
-      },
+      join: swimmer(),
       channel: found.channel,
       ...handlers(() => guest, "peer"),
     });

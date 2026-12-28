@@ -12,4 +12,4 @@
 // version in version.json (tests/release.test.js holds the three together).
 // It was stamped by tools/build-static.mjs until Pages started serving main
 // directly (2026-11-29). "dev" would turn the comparison off.
-export const BUILD = "v2.0.0";
+export const BUILD = "v2.1.0";

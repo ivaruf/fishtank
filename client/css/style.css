@@ -358,7 +358,7 @@ input:focus {
   margin-top: 14px;
   max-width: var(--menu-col);
 }
-/* The two doors are peers — both are ways into a game — so they get one size.
+/* The three doors are peers — all are ways into a game — so they get one size.
    `flex: 1 1 0` and not `1 1 auto`: auto sizes each to its own words, which
    would say "Dive in" matters less than "Join game" for no better reason than
    being the shorter sentence. The lime gradient is what carries the
@@ -952,6 +952,42 @@ header {
   margin: 10px 0 0;
   text-align: center;
 }
+#quick .buttons {
+  grid-template-columns: 1fr;
+}
+/* The pad on a sideways phone: closed up until Join is on the screen with the
+   keys, and narrow enough to stand clear of the corner plates. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .games {
+    width: 400px;
+    padding: 14px 20px;
+  }
+  .games .dialpad-slots {
+    min-height: 0;
+    margin: 2px 0 4px;
+    font-size: 24px;
+  }
+  .games .dialpad-keys {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .games .dialpad-keys button {
+    min-height: 44px;
+    font-size: 26px;
+  }
+  .games input {
+    padding: 7px 12px;
+  }
+  .games .games-hint {
+    margin-top: 4px;
+  }
+  .games .buttons {
+    margin-top: 6px;
+  }
+  .games .buttons button {
+    padding: 10px 14px;
+  }
+}
 .lobby .buttons {
   margin-top: 16px;
   flex-wrap: wrap;
@@ -1464,10 +1500,9 @@ dialog:not([open]) {
   .panel .buttons button {
     flex: 1 1 0;
     min-width: 0;
-    padding: 10px 12px;
-  }
-  .panel .buttons button span {
-    display: none;
+    padding: 10px 4px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   /* Placed, not left to auto-placement. Every other row on this screen names
      its cell, so an unplaced one would be dropped into column 1 - on top of
@@ -1726,7 +1761,8 @@ a:focus-visible {
   outline: 2px solid #d1ed9e;
   outline-offset: 4px;
 }
-.panel input {
+.panel input,
+#leave-dialog #name {
   background: #092f36d9;
   border-color: #83afa35c;
   border-radius: 12px;
@@ -2000,6 +2036,9 @@ a:focus-visible {
   #leave-dialog .lang-option {
     min-height: 38px;
     padding: 6px 8px;
+  }
+  #leave-dialog #name {
+    padding: 9px 12px;
   }
   /* Stacked, and centred in the height the settings beside them take. On the
      menu screen's face of this panel the step-out button is hidden and Back is

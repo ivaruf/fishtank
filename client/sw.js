@@ -18,7 +18,7 @@
 // js/build.js and "version" in version.json - tests/release.test.js fails if
 // the three disagree. Pages serves main as it is since 2026-11-29; until then
 // tools/build-static.mjs stamped the commit here in an Actions build.
-const CACHE = "fishtank-v2.0.0"; // deploys from main, like every other game
+const CACHE = "fishtank-v2.1.0"; // Multiplayer goes straight into an open tank; codes are for private games
 // Enough to boot the menu and start a solo game with no network at all.
 const SHELL = [
   "./",
@@ -39,6 +39,7 @@ const SHELL = [
   "js/build.js",
   "js/codes.js",
   "js/names.js",
+  "js/quick.js",
   "js/peer.js",
   "js/webrtc.js",
   "js/rendezvous.js",

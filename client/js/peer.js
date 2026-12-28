@@ -60,6 +60,7 @@ function localEngine({ lobby, onState }) {
           world.setDifficulty(id, payload.difficulty);
       }
       if (request === "START") world.start(id);
+      if (request === "NAME") world.setName(id, cleanName(payload.name));
     },
     stop: () => {
       if (ticker) clearInterval(ticker);

@@ -127,8 +127,12 @@ function wrapConnection(connection) {
 const configured = () =>
   document.querySelector('meta[name="signal-url"]')?.content?.trim() || "";
 
-// Take the code the player was given and start listening for guests.
-export async function hostRendezvous(code, onPeer) {
+// Take the code the player was given and start listening for guests. `claim` is
+// quick.js's: hold the id at the broker or throw, because a tank opened over
+// BroadcastChannel would be a second tank with the same name.
+// shortcut: a relay of your own cannot say a tank is taken, so quick join needs
+// the broker; teach the relay to answer if one is ever configured.
+export async function hostRendezvous(code, onPeer, { claim = false } = {}) {
   const relay = configured();
   if (relay) {
     const signalling = relaySignalling(code, relay);
@@ -197,9 +201,19 @@ export async function hostRendezvous(code, onPeer) {
         /* The next beat tries again. */
       }
     };
-    peer.on("disconnected", revive);
+    // At once the first time, then only on the beat: a broker that says no
+    // disconnects us again, and answering that at once asks it many times a
+    // second for as long as somebody else holds the id.
+    let held = true;
+    peer.on("disconnected", () => {
+      if (held) revive();
+      held = false;
+    });
     // Emitted again each time reconnect() succeeds, so this is the all-clear.
-    peer.on("open", () => report(true, null));
+    peer.on("open", () => {
+      held = true;
+      report(true, null);
+    });
     peer.on("error", (error) =>
       report(
         false,
@@ -228,6 +242,7 @@ export async function hostRendezvous(code, onPeer) {
       },
     };
   } catch (error) {
+    if (claim) throw error;
     // Offline or blocked: still useful for two tabs on this device, and the
     // caller tells the player exactly that rather than failing silently.
     const signalling = broadcastSignalling(code);
@@ -241,8 +256,9 @@ export async function hostRendezvous(code, onPeer) {
 }
 
 // Join the tank behind a code. Resolves with a channel, or throws an error
-// whose `i18n` is worth showing.
-export async function joinRendezvous(code) {
+// whose `i18n` is worth showing. `patience` is how long a host may take to
+// pick up.
+export async function joinRendezvous(code, { patience = 20000 } = {}) {
   const relay = configured();
   if (relay) {
     const signalling = relaySignalling(code, relay);
@@ -284,7 +300,7 @@ export async function joinRendezvous(code) {
     );
     setTimeout(
       () => reject(fail("The tank did not answer.", "net.noAnswer")),
-      20000,
+      patience,
     );
   }).catch(dropping(peer));
   return {

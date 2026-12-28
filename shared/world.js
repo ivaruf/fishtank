@@ -78,6 +78,11 @@ export class World {
     this.players.delete(id);
     this.lobby?.ready.delete(id);
   }
+  // Any time, lobby or round. The codec notices and tells every guest.
+  setName(id, name) {
+    const player = this.players.get(id);
+    if (player) player.name = name;
+  }
   setReady(id, ready) {
     if (!this.lobby || this.phase !== "lobby" || !this.players.has(id))
       return false;
